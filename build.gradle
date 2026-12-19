@@ -10,9 +10,6 @@ plugins {
     id 'java'
 }
 
-group = 'demo'
-version = '1.0-SNAPSHOT'
-
 java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(javaVersion)
@@ -39,6 +36,8 @@ dependencies {
 tasks.withType(JavaCompile).configureEach {
     // без -parameters @Tool-методы получают null вместо аргументов (см. README)
     options.compilerArgs += '-parameters'
+    // исходники с русскими строками: без этого на Windows javac читает их в CP1251
+    options.encoding = 'UTF-8'
 }
 
 test {
