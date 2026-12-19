@@ -12,14 +12,9 @@ import java.util.stream.Stream;
 // Тесты с реальной моделью пропускаются, если нет ни одного ключа, — сборка не падает.
 class CapitalJudgeTest {
 
-    // ===== GOLDEN DATASET =====
-    record GoldenCase(String question, String expectedCapital) {}
-
+    // ===== GOLDEN DATASET: тот же файл, что читает eval руками =====
     static Stream<GoldenCase> goldenDataset() {
-        return Stream.of(
-                new GoldenCase("Столица Франции?", "Париж"),
-                new GoldenCase("Столица Японии?", "Токио"),
-                new GoldenCase("Столица Бразилии?", "Бразилиа"));
+        return GoldenCase.load().stream();
     }
 
     static ChatModel appModel;

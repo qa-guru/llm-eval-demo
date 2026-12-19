@@ -18,12 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 // Не pass/fail на один кейс, а метрика по всему датасету — это и есть eval.
 class CapitalEvalTest {
 
-    record GoldenCase(String question, String expectedCapital) {}
-
-    static final List<GoldenCase> GOLDEN_DATASET = List.of(
-            new GoldenCase("Столица Франции?", "Париж"),
-            new GoldenCase("Столица Японии?", "Токио"),
-            new GoldenCase("Столица Бразилии?", "Бразилиа"));
+    static final List<GoldenCase> GOLDEN_DATASET = GoldenCase.load();
 
     // Порог с запасом: один случайный промах модели не должен давать flaky red,
     // но системная поломка (все ответы мимо) обязана ронять тест

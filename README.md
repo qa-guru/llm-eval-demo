@@ -24,6 +24,8 @@
 
 ## Файлы
 
+- `src/main/resources/golden-dataset.txt` — golden dataset: вопрос|эталон, комментарии `#`
+- `src/main/java/demo/GoldenCase.java` — загрузка датасета из файла, чистый JDK
 - `src/main/java/demo/SimpleEval.java` — eval без зависимостей: цикл по golden dataset, сравнение строк, accuracy
 - `src/test/java/demo/CapitalAssistantMockTest.java` — `MockChatModel`: тесты кода вокруг модели — промпт, тулы, ошибки. Без ключа и сети
 - `src/test/java/demo/CapitalJudgeTest.java` — `judge.assertThat`: ответы реальной модели против критериев
