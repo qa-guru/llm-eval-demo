@@ -1,0 +1,4 @@
+# Windows клонирует с core.autocrlf=true — без этого gradlew получает CRLF
+# и в git-bash падает с «/bin/sh^M: bad interpreter»
+gradlew text eol=lf
+gradlew.bat text eol=crlf
