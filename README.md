@@ -12,6 +12,8 @@
 ./gradlew runSimpleEval
 ```
 
+На Windows в cmd/PowerShell — `gradlew.bat test` вместо `./gradlew test`.
+
 Моки проходят без ключей. Тесты с реальной моделью требуют `GEMINI_API_KEY`
 (бесплатно: https://ai.google.dev/gemini-api/docs/api-key) или `OPENAI_API_KEY`;
 без ключей пропускаются, сборка зелёная.
