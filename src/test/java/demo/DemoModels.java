@@ -5,6 +5,7 @@ import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.googleai.GoogleAiGeminiChatModel;
 import dev.langchain4j.model.openai.OpenAiChatModel;
 
+import java.time.Duration;
 import java.util.Map;
 
 // Вся конфигурация — снаружи, провайдер — просто строка-параметр:
@@ -27,11 +28,16 @@ final class DemoModels {
             "openai", "gpt-5-mini",
             "anthropic", "claude-haiku-5-5");
 
-    // Судья сильнее приложения, но не флагман: для демо-датасета достаточно,
-    // а стоит в разы дешевле. В проде судью часто берут из другого семейства —
-    // у разных семейств разные слепые пятна
+    // Судья — быстрая модель, а не «сильная по номеру версии»: измерено,
+    // что flash-модели gemini выше lite (3.5-flash, 3.6+, 3.8) — reasoning,
+    // думают 60-90+ секунд и не укладываются в дефолтный read timeout
+    // клиента (60с): судья на них падает по таймауту, а не по качеству.
+    // gemini-3.1-flash-lite отвечает за ~2с и корректно различает верные
+    // и неверные ответы — для демо-датасета это то, что нужно.
+    // В проде судью часто берут из другого семейства — у разных семейств
+    // разные слепые пятна
     private static final Map<String, String> JUDGE_DEFAULTS = Map.of(
-            "gemini", "gemini-3.8-flash",
+            "gemini", "gemini-3.1-flash-lite",
             "openai", "gpt-6.1-terra",
             "anthropic", "claude-sonnet-5-5");
 
@@ -85,9 +91,14 @@ final class DemoModels {
             case "gemini" -> GoogleAiGeminiChatModel.builder()
                     .apiKey(key)
                     .modelName(model)
+                    // дефолт клиента — 60с, а reasoning-модели думают дольше:
+                    // override на них через EVAL_*_MODEL не должен гарантированно
+                    // падать по таймауту. На быстрых моделях потолок ничего не стоит
+                    .timeout(Duration.ofMinutes(3))
                     .build();
             case "openai" -> {
-                var builder = OpenAiChatModel.builder().apiKey(key).modelName(model);
+                var builder = OpenAiChatModel.builder().apiKey(key).modelName(model)
+                        .timeout(Duration.ofMinutes(3));
                 String baseUrl = System.getenv("EVAL_BASE_URL");
                 if (baseUrl != null && !baseUrl.isBlank()) {
                     // groq, openrouter, прокси — любой openai-compatible endpoint
@@ -102,6 +113,7 @@ final class DemoModels {
             case "anthropic" -> AnthropicChatModel.builder()
                     .apiKey(key)
                     .modelName(model)
+                    .timeout(Duration.ofMinutes(3))
                     .build();
             default -> throw new IllegalStateException("неизвестный EVAL_PROVIDER '" + PROVIDER + "'");
         };
