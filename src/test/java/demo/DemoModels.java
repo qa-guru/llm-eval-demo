@@ -12,6 +12,9 @@ import java.util.Map;
 //   EVAL_API_KEY     ключ; если не задан — стандартная переменная самого провайдера
 //                    (GEMINI_API_KEY / OPENAI_API_KEY / ANTHROPIC_API_KEY)
 //   EVAL_APP_MODEL / EVAL_JUDGE_MODEL — перекрытие запиненных дефолтов ниже
+//   EVAL_BASE_URL    openai-compatible endpoint: groq, openrouter, корпоративный
+//                    прокси — например Groq с щедрым free tier:
+//                    EVAL_PROVIDER=openai EVAL_BASE_URL=https://api.groq.com/openai/v1
 // Eval'у безразличен провайдер: и приложение, и судья — просто ChatModel.
 final class DemoModels {
 
@@ -85,6 +88,11 @@ final class DemoModels {
                     .build();
             case "openai" -> {
                 var builder = OpenAiChatModel.builder().apiKey(key).modelName(model);
+                String baseUrl = System.getenv("EVAL_BASE_URL");
+                if (baseUrl != null && !baseUrl.isBlank()) {
+                    // groq, openrouter, прокси — любой openai-compatible endpoint
+                    builder.baseUrl(baseUrl);
+                }
                 if ("JUDGE".equals(role)) {
                     // вердикт — структурой, а не свободным текстом с contains("PASS")
                     builder.strictJsonSchema(true);

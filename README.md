@@ -29,6 +29,15 @@ EVAL_JUDGE_MODEL=...        # чтобы сравнивать версии мо�
 Прогон на другом провайдере: `EVAL_PROVIDER=anthropic EVAL_API_KEY=... ./gradlew test`.
 На другой версии модели: `EVAL_APP_MODEL=gemini-3.8-flash ./gradlew test`.
 
+OpenAI-совместимые endpoint'ы — через `EVAL_BASE_URL`. Groq даёт free tier
+~1000 запросов/день на модель без карты (против ~20 у Gemini — удобно для домашки):
+
+```bash
+EVAL_PROVIDER=openai EVAL_BASE_URL=https://api.groq.com/openai/v1 \
+EVAL_API_KEY=... EVAL_APP_MODEL=openai/gpt-oss-20b EVAL_JUDGE_MODEL=openai/gpt-oss-120b \
+./gradlew test
+```
+
 ## Файлы
 
 - `src/main/resources/golden-dataset.txt` — golden dataset: вопрос|эталон, комментарии `#`
