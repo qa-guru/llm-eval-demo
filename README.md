@@ -38,6 +38,11 @@ EVAL_API_KEY=... EVAL_APP_MODEL=openai/gpt-oss-20b EVAL_JUDGE_MODEL=openai/gpt-o
 ./gradlew test
 ```
 
+У Groq free tier — поминутный лимит ~10 RPM на модель. Сьют делает 6 вызовов
+на модель, поэтому повторный прогон сразу после первого пересекает минутное
+окно и ловит 429. Это инфраструктурный шум, а не регрессия — перезапуск через
+минуту, а не правка кода.
+
 ## Файлы
 
 - `src/main/resources/golden-dataset.txt` — golden dataset: вопрос|эталон, комментарии `#`
