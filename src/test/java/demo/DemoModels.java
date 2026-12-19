@@ -28,17 +28,26 @@ final class DemoModels {
         return OPENAI_KEY != null && !OPENAI_KEY.isBlank();
     }
 
-    // Модель приложения — быстрая и дешёвая, версия запинена (не alias).
+    // Версии запинены дефолтами (не alias) — прогон воспроизводим из коробки.
+    // Но перекрываются через env, потому что eval и существует, чтобы сравнивать
+    // версии моделей: с зашитым в код именем новую версию не прогнать без правок.
+    // GEMINI_APP_MODEL=gemini-3.8-flash ./gradlew test — и весь датасет против неё.
+    private static String envOr(String name, String pinnedDefault) {
+        String value = System.getenv(name);
+        return value == null || value.isBlank() ? pinnedDefault : value;
+    }
+
+    // Модель приложения — быстрая и дешёвая.
     static ChatModel appModel() {
         if (hasGemini()) {
             return GoogleAiGeminiChatModel.builder()
                     .apiKey(GEMINI_KEY)
-                    .modelName("gemini-3.5-flash-lite")
+                    .modelName(envOr("GEMINI_APP_MODEL", "gemini-3.5-flash-lite"))
                     .build();
         }
         return OpenAiChatModel.builder()
                 .apiKey(OPENAI_KEY)
-                .modelName("gpt-5-mini")
+                .modelName(envOr("OPENAI_APP_MODEL", "gpt-5-mini"))
                 .build();
     }
 
@@ -50,7 +59,7 @@ final class DemoModels {
         if (hasOpenAi()) {
             return OpenAiChatModel.builder()
                     .apiKey(OPENAI_KEY)
-                    .modelName("gpt-6.1-terra")
+                    .modelName(envOr("OPENAI_JUDGE_MODEL", "gpt-6.1-terra"))
                     .strictJsonSchema(true)
                     .build();
         }
@@ -59,7 +68,7 @@ final class DemoModels {
         // приложения и желательно другого семейства.
         return GoogleAiGeminiChatModel.builder()
                 .apiKey(GEMINI_KEY)
-                .modelName("gemini-3.8-flash")
+                .modelName(envOr("GEMINI_JUDGE_MODEL", "gemini-3.8-flash"))
                 .build();
     }
 }

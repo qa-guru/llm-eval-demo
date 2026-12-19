@@ -18,6 +18,10 @@
 (бесплатно: https://ai.google.dev/gemini-api/docs/api-key) или `OPENAI_API_KEY`;
 без ключей пропускаются, сборка зелёная.
 
+Версии моделей запинены дефолтами, но перекрываются через env — eval и существует,
+чтобы сравнивать версии: `GEMINI_APP_MODEL=gemini-3.8-flash ./gradlew test`
+(также `GEMINI_JUDGE_MODEL`, `OPENAI_APP_MODEL`, `OPENAI_JUDGE_MODEL`).
+
 ## Файлы
 
 - `src/main/java/demo/SimpleEval.java` — eval без зависимостей: цикл по golden dataset, сравнение строк, accuracy
