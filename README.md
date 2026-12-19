@@ -1,6 +1,7 @@
 # llm-eval-demo
 
 Примеры eval'ов для LLM-приложений на Java. Курс «AI-First QA Engineer».
+Структура занятия по этому материалу — `LESSON.md`.
 
 Требования: Java 21, Maven.
 
