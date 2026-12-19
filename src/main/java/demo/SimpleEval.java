@@ -3,7 +3,7 @@ package demo;
 import java.util.List;
 
 // Слой 1: eval своими руками, без единой зависимости.
-// Запуск из IDE или: mvn compile && java -cp target/classes demo.SimpleEval
+// Запуск из IDE или: ./gradlew runSimpleEval
 public class SimpleEval {
 
     // ===== GOLDEN DATASET: вход + эталонный ответ =====

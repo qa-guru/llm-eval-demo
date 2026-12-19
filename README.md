@@ -3,13 +3,13 @@
 Примеры eval'ов для LLM-приложений на Java. Курс «AI-First QA Engineer».
 Структура занятия по этому материалу — `LESSON.md`.
 
-Требования: Java 21, Maven.
+Требования: Java 21 (Gradle — через wrapper, установка не нужна).
 
 ## Запуск
 
 ```bash
-mvn test
-mvn compile && java -cp target/classes demo.SimpleEval
+./gradlew test
+./gradlew runSimpleEval
 ```
 
 Моки проходят без ключей. Тесты с реальной моделью требуют `GEMINI_API_KEY`
@@ -26,9 +26,9 @@ mvn compile && java -cp target/classes demo.SimpleEval
 
 ## Ограничения
 
-- Полный прогон — 12 вызовов API (6 к приложению, 6 к судье). Free-тариф Gemini — порядка 20 запросов/день на модель. Точечный запуск: `mvn test -Dtest=CapitalEvalTest`.
+- Полный прогон — 12 вызовов API (6 к приложению, 6 к судье). Free-тариф Gemini — порядка 20 запросов/день на модель. Точечный запуск: `./gradlew test --tests 'demo.CapitalEvalTest'`.
 - Модели Gemini 2.x для новых ключей недоступны (`ModelNotFound`), pro-модели — 429. Приложение — `gemini-3.5-flash-lite`, судья — `gemini-3.8-flash`.
-- `<maven.compiler.parameters>true</maven.compiler.parameters>` обязателен: без него `@Tool`-методы получают `null` вместо аргументов.
+- Флаг `-parameters` в `build.gradle` обязателен: без него `@Tool`-методы получают `null` вместо аргументов.
 - Error handler'ы тулов заданы явно: дефолт передаёт модели текст любого исключения, включая внутренние детали приложения.
 - `langchain4j-test` — experimental, API может меняться.
 

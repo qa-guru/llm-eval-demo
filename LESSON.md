@@ -14,7 +14,7 @@
 
 ## 2. Eval руками (15 мин)
 
-Live: открыть `SimpleEval.java`, прогнать (`java -cp target/classes demo.SimpleEval`).
+Live: открыть `SimpleEval.java`, прогнать (`./gradlew runSimpleEval`).
 
 Результат — 1/3. Точка драмы: третий ответ («Бразилиа — столица Бразилии»)
 правильный, но strict judge его завалил. Вопрос аудитории: «Кто виноват — модель
@@ -29,7 +29,7 @@ Live: открыть `SimpleEval.java`, прогнать (`java -cp target/class
 
 ## 3. Моки (20 мин)
 
-`CapitalAssistantMockTest` — прогнать `mvn test` вживую: зелёное без ключа, за секунды.
+`CapitalAssistantMockTest` — прогнать `./gradlew test` вживую: зелёное без ключа, за секунды.
 
 Ключевая мысль: мок проверяет **наш код вокруг модели**, не саму модель.
 Что именно показать:
@@ -43,7 +43,7 @@ Live: открыть `SimpleEval.java`, прогнать (`java -cp target/class
 
 Гвозди (проговорить, они в README):
 
-- `-parameters`: без флага тулы получают `null`. Убрать из pom — упадёт `usesToolToAnswer`.
+- `-parameters`: без флага тулы получают `null`. Убрать из build.gradle — упадёт `usesToolToAnswer`.
 - error handler: дефолт шлёт модели текст любого исключения, включая внутренности.
   Поэтому всегда явный `ToolExecutionErrorHandler`.
 
@@ -52,7 +52,7 @@ Live: открыть `SimpleEval.java`, прогнать (`java -cp target/class
 
 ## 4. Судья и eval на реальной модели (25 мин)
 
-Прогнать с ключом: `GEMINI_API_KEY=... mvn test`. Показать вывод `CapitalEvalTest` —
+Прогнать с ключом: `GEMINI_API_KEY=... ./gradlew test`. Показать вывод `CapitalEvalTest` —
 вердикты с объяснениями на русском.
 
 Что разобрать в коде:
