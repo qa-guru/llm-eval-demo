@@ -24,6 +24,7 @@ dependencies {
     testImplementation platform('dev.langchain4j:langchain4j-bom:1.25.0')
     testImplementation 'dev.langchain4j:langchain4j'
     testImplementation 'dev.langchain4j:langchain4j-open-ai'
+    testImplementation 'dev.langchain4j:langchain4j-anthropic'
     testImplementation 'dev.langchain4j:langchain4j-google-ai-gemini'
     testImplementation 'dev.langchain4j:langchain4j-test'
 

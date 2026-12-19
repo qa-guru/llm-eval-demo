@@ -52,7 +52,7 @@ Live: открыть `SimpleEval.java`, прогнать (`./gradlew runSimpleEv
 
 ## 4. Судья и eval на реальной модели (25 мин)
 
-Прогнать с ключом: `GEMINI_API_KEY=... ./gradlew test`. Показать вывод `CapitalEvalTest` —
+Прогнать с ключом: `./gradlew test` (провайдер и ключ — через `EVAL_PROVIDER`/`EVAL_API_KEY`). Показать вывод `CapitalEvalTest` —
 вердикты с объяснениями на русском.
 
 Что разобрать в коде:

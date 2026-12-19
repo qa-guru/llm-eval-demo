@@ -1,37 +1,64 @@
 package demo;
 
+import dev.langchain4j.model.anthropic.AnthropicChatModel;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.googleai.GoogleAiGeminiChatModel;
 import dev.langchain4j.model.openai.OpenAiChatModel;
 
-// Провайдер выбирается по тому, какой ключ есть в окружении.
-// Eval'у всё равно: и приложение, и судья — просто ChatModel.
-// Ключи живут только в переменных окружения — никогда не в коде.
+import java.util.Map;
+
+// Вся конфигурация — снаружи, провайдер — просто строка-параметр:
+//   EVAL_PROVIDER    gemini | openai | anthropic (дефолт gemini — бесплатный старт)
+//   EVAL_API_KEY     ключ; если не задан — стандартная переменная самого провайдера
+//                    (GEMINI_API_KEY / OPENAI_API_KEY / ANTHROPIC_API_KEY)
+//   EVAL_APP_MODEL / EVAL_JUDGE_MODEL — перекрытие запиненных дефолтов ниже
+// Eval'у безразличен провайдер: и приложение, и судья — просто ChatModel.
 final class DemoModels {
 
-    private static final String GEMINI_KEY = System.getenv("GEMINI_API_KEY");
-    private static final String OPENAI_KEY = System.getenv("OPENAI_API_KEY");
+    private static final String PROVIDER = envOr("EVAL_PROVIDER", "gemini");
+
+    // Дефолты запинены (не alias) — прогон воспроизводим из коробки;
+    // перекрываются через EVAL_APP_MODEL / EVAL_JUDGE_MODEL без правок кода
+    private static final Map<String, String> APP_DEFAULTS = Map.of(
+            "gemini", "gemini-3.5-flash-lite",
+            "openai", "gpt-5-mini",
+            "anthropic", "claude-haiku-5-5");
+
+    // Судья сильнее приложения, но не флагман: для демо-датасета достаточно,
+    // а стоит в разы дешевле. В проде судью часто берут из другого семейства —
+    // у разных семейств разные слепые пятна
+    private static final Map<String, String> JUDGE_DEFAULTS = Map.of(
+            "gemini", "gemini-3.8-flash",
+            "openai", "gpt-6.1-terra",
+            "anthropic", "claude-sonnet-5-5");
+
+    private static final Map<String, String> PROVIDER_KEY_VARS = Map.of(
+            "gemini", "GEMINI_API_KEY",
+            "openai", "OPENAI_API_KEY",
+            "anthropic", "ANTHROPIC_API_KEY");
 
     private DemoModels() {}
 
     static boolean available() {
-        return hasGemini() || hasOpenAi();
+        if (!PROVIDER_KEY_VARS.containsKey(PROVIDER)) {
+            // fail-fast: опечатка в провайдере не должна молча скипать тесты
+            throw new IllegalStateException("неизвестный EVAL_PROVIDER '" + PROVIDER
+                    + "', допустимые: gemini, openai, anthropic");
+        }
+        return apiKey() != null;
     }
 
-    // != null недостаточно: переменная может быть выставлена в пустую строку,
-    // и тогда вместо чистого skip тесты упадут с auth-ошибкой
-    private static boolean hasGemini() {
-        return GEMINI_KEY != null && !GEMINI_KEY.isBlank();
+    private static String apiKey() {
+        String generic = System.getenv("EVAL_API_KEY");
+        if (generic != null && !generic.isBlank()) {
+            return generic;
+        }
+        String specific = System.getenv(PROVIDER_KEY_VARS.get(PROVIDER));
+        // != null недостаточно: переменная может быть пустой строкой,
+        // и тогда вместо чистого skip тесты упадут с auth-ошибкой
+        return specific != null && !specific.isBlank() ? specific : null;
     }
 
-    private static boolean hasOpenAi() {
-        return OPENAI_KEY != null && !OPENAI_KEY.isBlank();
-    }
-
-    // Версии запинены дефолтами (не alias) — прогон воспроизводим из коробки.
-    // Но перекрываются через env, потому что eval и существует, чтобы сравнивать
-    // версии моделей: с зашитым в код именем новую версию не прогнать без правок.
-    // GEMINI_APP_MODEL=gemini-3.8-flash ./gradlew test — и весь датасет против неё.
     private static String envOr(String name, String pinnedDefault) {
         String value = System.getenv(name);
         return value == null || value.isBlank() ? pinnedDefault : value;
@@ -39,36 +66,36 @@ final class DemoModels {
 
     // Модель приложения — быстрая и дешёвая.
     static ChatModel appModel() {
-        if (hasGemini()) {
-            return GoogleAiGeminiChatModel.builder()
-                    .apiKey(GEMINI_KEY)
-                    .modelName(envOr("GEMINI_APP_MODEL", "gemini-3.5-flash-lite"))
-                    .build();
-        }
-        return OpenAiChatModel.builder()
-                .apiKey(OPENAI_KEY)
-                .modelName(envOr("OPENAI_APP_MODEL", "gpt-5-mini"))
-                .build();
+        return build("APP");
     }
 
-    // Судья — заметно сильнее модели приложения, но не флагман: для eval'а
-    // демо-датасета этого достаточно, а стоит он в разы дешевле.
-    // Когда есть оба ключа, приложение и судья оказываются из разных семейств —
-    // так рекомендует документация: у разных семейств разные слепые пятна.
+    // Судья — сильнее, но не флагман (см. JUDGE_DEFAULTS).
     static ChatModel judgeModel() {
-        if (hasOpenAi()) {
-            return OpenAiChatModel.builder()
-                    .apiKey(OPENAI_KEY)
-                    .modelName(envOr("OPENAI_JUDGE_MODEL", "gpt-6.1-terra"))
-                    .strictJsonSchema(true)
+        return build("JUDGE");
+    }
+
+    private static ChatModel build(String role) {
+        String model = envOr("EVAL_" + role + "_MODEL",
+                ("APP".equals(role) ? APP_DEFAULTS : JUDGE_DEFAULTS).get(PROVIDER));
+        String key = apiKey();
+        return switch (PROVIDER) {
+            case "gemini" -> GoogleAiGeminiChatModel.builder()
+                    .apiKey(key)
+                    .modelName(model)
                     .build();
-        }
-        // На free-ключе pro-модели недоступны (429 quota) — судьёй flash, самая сильная
-        // из доступных бесплатно. Компромисс тарифа: в проде судью берут сильнее модели
-        // приложения и желательно другого семейства.
-        return GoogleAiGeminiChatModel.builder()
-                .apiKey(GEMINI_KEY)
-                .modelName(envOr("GEMINI_JUDGE_MODEL", "gemini-3.8-flash"))
-                .build();
+            case "openai" -> {
+                var builder = OpenAiChatModel.builder().apiKey(key).modelName(model);
+                if ("JUDGE".equals(role)) {
+                    // вердикт — структурой, а не свободным текстом с contains("PASS")
+                    builder.strictJsonSchema(true);
+                }
+                yield builder.build();
+            }
+            case "anthropic" -> AnthropicChatModel.builder()
+                    .apiKey(key)
+                    .modelName(model)
+                    .build();
+            default -> throw new IllegalStateException("неизвестный EVAL_PROVIDER '" + PROVIDER + "'");
+        };
     }
 }

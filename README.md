@@ -14,13 +14,20 @@
 
 На Windows в cmd/PowerShell — `gradlew.bat test` вместо `./gradlew test`.
 
-Моки проходят без ключей. Тесты с реальной моделью требуют `GEMINI_API_KEY`
-(бесплатно: https://ai.google.dev/gemini-api/docs/api-key) или `OPENAI_API_KEY`;
-без ключей пропускаются, сборка зелёная.
+Моки проходят без ключей. Тесты с реальной моделью пропускаются, если нет ключа, —
+сборка зелёная. Конфигурация провайдер-нейтральная:
 
-Версии моделей запинены дефолтами, но перекрываются через env — eval и существует,
-чтобы сравнивать версии: `GEMINI_APP_MODEL=gemini-3.8-flash ./gradlew test`
-(также `GEMINI_JUDGE_MODEL`, `OPENAI_APP_MODEL`, `OPENAI_JUDGE_MODEL`).
+```bash
+EVAL_PROVIDER=gemini        # gemini | openai | anthropic, дефолт gemini (бесплатный
+                            # ключ: https://ai.google.dev/gemini-api/docs/api-key)
+EVAL_API_KEY=...            # или стандартная переменная провайдера: GEMINI_API_KEY /
+                            # OPENAI_API_KEY / ANTHROPIC_API_KEY
+EVAL_APP_MODEL=...          # перекрытие запиненных дефолтов — eval и существует,
+EVAL_JUDGE_MODEL=...        # чтобы сравнивать версии моделей без правок кода
+```
+
+Прогон на другом провайдере: `EVAL_PROVIDER=anthropic EVAL_API_KEY=... ./gradlew test`.
+На другой версии модели: `EVAL_APP_MODEL=gemini-3.8-flash ./gradlew test`.
 
 ## Файлы
 
