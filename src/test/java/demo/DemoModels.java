@@ -15,12 +15,22 @@ final class DemoModels {
     private DemoModels() {}
 
     static boolean available() {
-        return GEMINI_KEY != null || OPENAI_KEY != null;
+        return hasGemini() || hasOpenAi();
+    }
+
+    // != null недостаточно: переменная может быть выставлена в пустую строку,
+    // и тогда вместо чистого skip тесты упадут с auth-ошибкой
+    private static boolean hasGemini() {
+        return GEMINI_KEY != null && !GEMINI_KEY.isBlank();
+    }
+
+    private static boolean hasOpenAi() {
+        return OPENAI_KEY != null && !OPENAI_KEY.isBlank();
     }
 
     // Модель приложения — быстрая и дешёвая, версия запинена (не alias).
     static ChatModel appModel() {
-        if (GEMINI_KEY != null) {
+        if (hasGemini()) {
             return GoogleAiGeminiChatModel.builder()
                     .apiKey(GEMINI_KEY)
                     .modelName("gemini-3.5-flash-lite")
@@ -36,7 +46,7 @@ final class DemoModels {
     // Когда есть оба ключа, приложение и судья оказываются из разных семейств —
     // так рекомендует документация: у разных семейств разные слепые пятна.
     static ChatModel judgeModel() {
-        if (OPENAI_KEY != null) {
+        if (hasOpenAi()) {
             return OpenAiChatModel.builder()
                     .apiKey(OPENAI_KEY)
                     .modelName("gpt-6.1-terra")

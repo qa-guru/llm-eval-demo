@@ -21,7 +21,7 @@ mvn compile && java -cp target/classes demo.SimpleEval
 - `src/main/java/demo/SimpleEval.java` — eval без зависимостей: цикл по golden dataset, сравнение строк, accuracy
 - `src/test/java/demo/CapitalAssistantMockTest.java` — `MockChatModel`: тесты кода вокруг модели — промпт, тулы, ошибки. Без ключа и сети
 - `src/test/java/demo/CapitalJudgeTest.java` — `judge.assertThat`: ответы реальной модели против критериев
-- `src/test/java/demo/CapitalEvalTest.java` — `judge.evaluate()`: pass rate по датасету
+- `src/test/java/demo/CapitalEvalTest.java` — `judge.evaluate()`: pass rate по датасету + порог с запасом
 - `src/test/java/demo/DemoModels.java` — выбор провайдера по ключу в окружении
 
 ## Ограничения

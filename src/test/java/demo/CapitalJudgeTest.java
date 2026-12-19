@@ -3,7 +3,7 @@ package demo;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.test.judge.Judge;
 import org.junit.jupiter.api.Assumptions;
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -25,12 +25,14 @@ class CapitalJudgeTest {
     static ChatModel appModel;
     static Judge judge;
 
-    @BeforeAll
-    static void setUp() {
+    @BeforeEach
+    void setUp() {
         Assumptions.assumeTrue(DemoModels.available(),
                 "Нет ни GEMINI_API_KEY, ни OPENAI_API_KEY — тесты с реальной моделью пропускаются");
-        appModel = DemoModels.appModel();
-        judge = Judge.from(DemoModels.judgeModel());
+        if (judge == null) {
+            appModel = DemoModels.appModel();
+            judge = Judge.from(DemoModels.judgeModel());
+        }
     }
 
     // ===== EVAL: каждый кейс golden dataset — параметр теста =====

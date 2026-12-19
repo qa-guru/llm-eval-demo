@@ -36,7 +36,8 @@ class CapitalAssistantMockTest {
 
         @Tool("Возвращает столицу указанной страны")
         String lookupCapital(String country) {
-            String capital = capitals.get(country);
+            // capitals.get(null) бросил бы NPE раньше проверки — Map.of не терпит null-ключей
+            String capital = country == null ? null : capitals.get(country);
             if (capital == null) {
                 throw ToolErrorVisibleToLlm.from("Не знаю столицу страны: " + country);
             }
