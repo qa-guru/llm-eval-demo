@@ -1,56 +1,48 @@
 # llm-eval-demo
 
-Минимальный пример eval'ов для LLM-приложений на Java — учебный материал курса «AI-First QA Engineer».
+Примеры eval'ов для LLM-приложений на Java. Курс «AI-First QA Engineer».
 
-Три слоя, от простого к production-подходу:
-
-| Слой | Файл | Что показывает | Цена прогона |
-|---|---|---|---|
-| 1. Eval своими руками | `src/main/java/demo/SimpleEval.java` | eval — это цикл по golden dataset'у с подсчётом accuracy. Никакой магии и зависимостей | 0 |
-| 2. Моки | `src/test/java/demo/CapitalAssistantMockTest.java` | тестируем **свой код** вокруг модели: системный промпт, вызовы тулов, негативные пути. Детерминированно, в каждой сборке | 0 |
-| 3. Judge + eval | `src/test/java/demo/CapitalJudgeTest.java`, `CapitalEvalTest.java` | тестируем **качество реальной модели**: LLM-as-judge с критериями, verdicts с объяснениями, pass rate по датасету | деньги + время |
-
-## Ключевые понятия
-
-- **Golden dataset** — пары «вход → эталон». В файлах это `GoldenCase(question, expectedCapital)`.
-- **Judge** — кто решает, засчитан ли ответ. Для точных проверок — сравнение строк; для свободных формулировок — другая модель (LLM-as-a-judge).
-- **Eval** — прогон по всему датасету с метрикой (pass rate), которую сравнивают между версиями промпта/модели.
+Требования: Java 21, Maven.
 
 ## Запуск
 
 ```bash
-# слои 1-2 — без ключа, бесплатно:
-mvn test                                    # моки зелёные, judge-тесты пропустятся
+mvn test
 mvn compile && java -cp target/classes demo.SimpleEval
-
-# слой 3 — нужен любой из ключей:
-GEMINI_API_KEY=... mvn test                 # бесплатный: https://ai.google.dev/gemini-api/docs/api-key
-OPENAI_API_KEY=sk-... mvn test              # или OpenAI
 ```
 
-Провайдер выбирается автоматически в `DemoModels`: Gemini, если есть `GEMINI_API_KEY`, иначе OpenAI.
-Ключи — только в переменных окружения, никогда в коде. Если есть оба ключа, приложение и судья
-оказываются из разных семейств — так рекомендует документация.
+Моки проходят без ключей. Тесты с реальной моделью требуют `GEMINI_API_KEY`
+(бесплатно: https://ai.google.dev/gemini-api/docs/api-key) или `OPENAI_API_KEY`;
+без ключей они пропускаются, сборка зелёная.
 
-Без ключей тесты с реальной моделью gracefully пропускаются — сборка не падает.
+## Состав
 
-## Квоты free-тарифа Gemini — тоже учебный материал
+| Файл | Что делает |
+|---|---|
+| `src/main/java/demo/SimpleEval.java` | eval без зависимостей: цикл по golden dataset, сравнение строк, accuracy |
+| `src/test/java/demo/CapitalAssistantMockTest.java` | `MockChatModel`: тесты кода вокруг модели — системный промпт, вызовы тулов, ошибки тула. Без ключа и сети |
+| `src/test/java/demo/CapitalJudgeTest.java` | LLM-as-judge: `judge.assertThat` проверяет ответы реальной модели по критериям |
+| `src/test/java/demo/CapitalEvalTest.java` | `judge.evaluate()`: pass rate по датасету с объяснениями вердиктов |
+| `src/test/java/demo/DemoModels.java` | выбор провайдера: Gemini, если есть `GEMINI_API_KEY`, иначе OpenAI |
 
-- Лимит порядка **20 запросов/день на модель**. Полный `mvn test` тратит ~6 запросов пула судьи
-  (3 кейса × judge) + столько же пула приложения — итерируйтесь точечно: `mvn test -Dtest=CapitalEvalTest`.
-- Модели 2.x для новых ключей выведены из обращения (`ModelNotFound` с рекомендацией внутри ошибки) —
-  хороший живой пример, почему версии пинуют и следят за deprecation-страницами провайдера.
-- Pro-модели на free-ключе отвечают 429. Поэтому судья — `gemini-3.8-flash`: сильнейший из бесплатных.
+Термины: **golden dataset** — пары «вход → эталон»; **judge** — проверка ответа,
+кодом или другой моделью; **eval** — прогон по датасету с метрикой (pass rate).
 
-## Два гвоздя
+## Ограничения и особенности
 
-1. **`-parameters` флаг компилятора** — без `<maven.compiler.parameters>true</maven.compiler.parameters>` тулы получают `null` вместо аргументов (Java стирает имена параметров). Уже включён в `pom.xml`; уберите — и `usesToolToAnswer` покажет, зачем он.
-2. **Дефолтный error handler** — без явного `ToolExecutionErrorHandler` сообщение *любого* исключения уходит модели, включая внутренние детали. В проде обработчик конфигурируют явно.
+- Полный прогон — 12 вызовов API: 6 к модели приложения, 6 к судье.
+  Free-тариф Gemini — порядка 20 запросов/день на модель.
+  Точечный запуск: `mvn test -Dtest=CapitalEvalTest`.
+- Модели Gemini 2.x для новых ключей недоступны (`ModelNotFound`), pro-модели — 429.
+  Поэтому приложение — `gemini-3.5-flash-lite`, судья — `gemini-3.8-flash`.
+- `<maven.compiler.parameters>true</maven.compiler.parameters>` обязателен:
+  без него `@Tool`-методы получают `null` вместо аргументов.
+- Error handler'ы тулов заданы явно: дефолт передаёт модели текст любого исключения,
+  включая внутренние детали приложения.
+- `langchain4j-test` — experimental-модуль, API может меняться.
 
-## Что почитать дальше
+## Документация
 
-- [LangChain4j: Testing](https://docs.langchain4j.dev/tutorials/testing/) — моки, `AiServiceCapture`, judge
-- [LangChain4j: Evaluation](https://docs.langchain4j.dev/tutorials/evaluation/) — repeated runs, почему один прогон — не вердикт
-- Фреймворки побогаче: DeepEval (pytest-style), Promptfoo (YAML + CI), Ragas (RAG-метрики)
-
-`langchain4j-test` — experimental-модуль: API может меняться между версиями.
+- https://docs.langchain4j.dev/tutorials/testing/ — моки, `AiServiceCapture`, judge
+- https://docs.langchain4j.dev/tutorials/evaluation/ — repeated runs, pass rate
+- Альтернативы: DeepEval, Promptfoo, Ragas
