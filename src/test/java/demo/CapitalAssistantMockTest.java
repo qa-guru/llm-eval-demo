@@ -2,6 +2,7 @@ package demo;
 
 import static dev.langchain4j.test.LangChain4jAssertions.assertThat;
 import static dev.langchain4j.test.service.AiServiceCapture.capture;
+import static dev.langchain4j.test.service.AiServiceCapture.captureExpectingFailure;
 
 import dev.langchain4j.agent.tool.Tool;
 import dev.langchain4j.exception.ToolErrorVisibleToLlm;
@@ -89,6 +90,38 @@ class CapitalAssistantMockTest {
                 .hasToolExecutedWith("lookupCapital", Map.of("country", "Франция"))
                 .hasNoFailedToolExecutions()
                 .hasOwnChatModelCallCount(2);
+    }
+
+    static class BrokenTools {
+
+        @Tool("Имитация непредвиденного падения, как в проде")
+        String broken(String input) {
+            // внутренние детали — то, что ни в коем случае нельзя показывать модели
+            throw new RuntimeException("jdbc://internal-db:5432 connection refused");
+        }
+    }
+
+    @Test
+    void unexpectedToolErrorFailsInvocationInsteadOfLeakingToModel() {
+        MockChatModel model = MockChatModel
+                .thatCallsTool("broken", Map.of("input", "x"))
+                .thenResponds("этого ответа быть не должно");
+
+        CapitalAssistant assistant = AiServices.builder(CapitalAssistant.class)
+                .chatModel(model)
+                .tools(new BrokenTools())
+                .toolArgumentsErrorHandler(ToolArgumentsErrorHandler.sendExceptionMessageToLlm())
+                .toolExecutionErrorHandler(ToolExecutionErrorHandler.failInvocationUnlessVisibleToLlm())
+                .build();
+
+        AiServiceCapture capture = captureExpectingFailure(() -> assistant.chat("вызови broken"));
+
+        // вызов падает, а не «отрабатывает с ошибкой в контексте»,
+        // и до модели доходит ровно одно обращение: текст исключения со внутренностями
+        // (jdbc://internal-db...) ей никогда не отправлялся — иначе было бы два
+        assertThat(capture)
+                .hasFailedWithMessageContaining("internal-db")
+                .hasOwnChatModelCallCount(1);
     }
 
     @Test
