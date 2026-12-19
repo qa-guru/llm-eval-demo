@@ -1,20 +1,19 @@
 package demo;
 
 import dev.langchain4j.model.chat.ChatModel;
-import dev.langchain4j.model.openai.OpenAiChatModel;
 import dev.langchain4j.test.judge.Judge;
 import dev.langchain4j.test.judge.JudgeContext;
 import dev.langchain4j.test.judge.JudgeCriterion;
 import dev.langchain4j.test.judge.JudgeRequest;
 import dev.langchain4j.test.judge.JudgeResponse;
 import dev.langchain4j.test.judge.JudgeVerdict;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 import java.util.List;
 
 // Не pass/fail на один кейс, а метрика по всему датасету — это и есть eval.
-@EnabledIfEnvironmentVariable(named = "OPENAI_API_KEY", matches = ".+")
 class CapitalEvalTest {
 
     record GoldenCase(String question, String expectedCapital) {}
@@ -24,16 +23,16 @@ class CapitalEvalTest {
             new GoldenCase("Столица Японии?", "Токио"),
             new GoldenCase("Столица Бразилии?", "Бразилиа"));
 
-    static final ChatModel appModel = OpenAiChatModel.builder()
-            .apiKey(System.getenv("OPENAI_API_KEY"))
-            .modelName("gpt-5-mini")
-            .build();
+    static ChatModel appModel;
+    static Judge judge;
 
-    static final Judge judge = Judge.from(OpenAiChatModel.builder()
-            .apiKey(System.getenv("OPENAI_API_KEY"))
-            .modelName("gpt-6.1-terra")
-            .strictJsonSchema(true)
-            .build());
+    @BeforeAll
+    static void setUp() {
+        Assumptions.assumeTrue(DemoModels.available(),
+                "Нет ни GEMINI_API_KEY, ни OPENAI_API_KEY — eval с реальной моделью пропускается");
+        appModel = DemoModels.appModel();
+        judge = Judge.from(DemoModels.judgeModel());
+    }
 
     @Test
     void measuresPassRateOverGoldenDataset() {
