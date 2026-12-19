@@ -48,6 +48,12 @@ test {
     testLogging {
         // студенты должны видеть, что прогналось, что пропустилось
         events 'passed', 'skipped', 'failed'
+        // и — главное — вердикты судьи с объяснениями: gradle прячет stdout тестов,
+        // без этой строки весь живой вывод eval'а уходит вникуда (в maven было видно)
+        showStandardStreams = true
+        // дефолтный exceptionFormat режет текст ошибки: студент видел бы
+        // «InvalidRequestException» без «API key not valid» от самого API
+        exceptionFormat = 'full'
     }
 }
 
