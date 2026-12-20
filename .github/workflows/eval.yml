@@ -1,8 +1,9 @@
 name: eval
 
 # Live eval — не в каждой сборке, а по событию: смена промпта, модели или
-# данных (плюс ручной запуск). Без секрета GEMINI_API_KEY тесты чисто
-# скипаются — workflow всё равно зелёный: skip-путь работает и в CI.
+# данных (плюс ручной запуск). Каноническая конфигурация — EVAL_PROVIDER +
+# EVAL_API_KEY, как в README; без секрета тесты чисто скипаются — workflow
+# всё равно зелёный: skip-путь работает и в CI.
 on:
   workflow_dispatch:
   push:
@@ -23,4 +24,5 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - run: ./gradlew test --tests 'demo.CapitalEvalTest' --tests 'demo.CapitalJudgeTest'
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          EVAL_PROVIDER: gemini
+          EVAL_API_KEY: ${{ secrets.EVAL_API_KEY }}
