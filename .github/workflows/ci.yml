@@ -1,0 +1,20 @@
+name: ci
+
+# Детерминированная проверка — в каждой сборке: моки проверяют наш код
+# вокруг модели и не требуют ключей. Live-тесты без ключа чисто скипаются —
+# сборка зелёная из коробки, в том числе у форкнувших студентов.
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew test

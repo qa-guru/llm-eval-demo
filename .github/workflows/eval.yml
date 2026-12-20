@@ -1,0 +1,26 @@
+name: eval
+
+# Live eval — не в каждой сборке, а по событию: смена промпта, модели или
+# данных (плюс ручной запуск). Без секрета GEMINI_API_KEY тесты чисто
+# скипаются — workflow всё равно зелёный: skip-путь работает и в CI.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'src/main/**'
+      - 'src/test/java/demo/DemoModels.java'
+      - '.github/workflows/eval.yml'
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew test --tests 'demo.CapitalEvalTest' --tests 'demo.CapitalJudgeTest'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
