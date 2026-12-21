@@ -21,12 +21,6 @@ repositories {
     mavenCentral()
 }
 
-// воспроизводимость цепочки поставки: версии зависимостей фиксируются
-// в gradle.lockfile; бамп версии — осознанный шаг с --write-locks
-dependencyLocking {
-    lockAllConfigurations()
-}
-
 dependencies {
     testImplementation platform("dev.langchain4j:langchain4j-bom:${langchain4jVersion}")
     testImplementation 'dev.langchain4j:langchain4j'
