@@ -10,8 +10,8 @@ import java.util.Map;
 
 // Вся конфигурация — снаружи, провайдер — просто строка-параметр:
 //   EVAL_PROVIDER    gemini | openai | anthropic (дефолт gemini — бесплатный старт)
-//   EVAL_API_KEY     ключ; если не задан — стандартная переменная самого провайдера
-//                    (GEMINI_API_KEY / OPENAI_API_KEY / ANTHROPIC_API_KEY)
+//   EVAL_API_KEY     ключ к API провайдера — единственная ключевая переменная,
+//                    провайдер-специфичных имён в контракте нет
 //   EVAL_APP_MODEL / EVAL_JUDGE_MODEL — перекрытие запиненных дефолтов ниже
 //   EVAL_BASE_URL    openai-compatible endpoint: groq, openrouter, корпоративный
 //                    прокси — например Groq с щедрым free tier:
@@ -41,15 +41,10 @@ final class DemoModels {
             "openai", "gpt-6.1-terra",
             "anthropic", "claude-sonnet-5-5");
 
-    private static final Map<String, String> PROVIDER_KEY_VARS = Map.of(
-            "gemini", "GEMINI_API_KEY",
-            "openai", "OPENAI_API_KEY",
-            "anthropic", "ANTHROPIC_API_KEY");
-
     private DemoModels() {}
 
     static boolean available() {
-        if (!PROVIDER_KEY_VARS.containsKey(PROVIDER)) {
+        if (!APP_DEFAULTS.containsKey(PROVIDER)) {
             // fail-fast: опечатка в провайдере не должна молча скипать тесты
             throw new IllegalStateException("неизвестный EVAL_PROVIDER '" + PROVIDER
                     + "', допустимые: gemini, openai, anthropic");
@@ -58,14 +53,10 @@ final class DemoModels {
     }
 
     private static String apiKey() {
-        String generic = System.getenv("EVAL_API_KEY");
-        if (generic != null && !generic.isBlank()) {
-            return generic;
-        }
-        String specific = System.getenv(PROVIDER_KEY_VARS.get(PROVIDER));
+        String key = System.getenv("EVAL_API_KEY");
         // != null недостаточно: переменная может быть пустой строкой,
         // и тогда вместо чистого skip тесты упадут с auth-ошибкой
-        return specific != null && !specific.isBlank() ? specific : null;
+        return key != null && !key.isBlank() ? key : null;
     }
 
     private static String envOr(String name, String pinnedDefault) {

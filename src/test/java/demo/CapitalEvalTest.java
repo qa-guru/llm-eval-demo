@@ -32,7 +32,7 @@ class CapitalEvalTest {
     @BeforeEach
     void setUp() {
         Assumptions.assumeTrue(DemoModels.available(),
-                "Нет ни GEMINI_API_KEY, ни OPENAI_API_KEY — eval с реальной моделью пропускается");
+                "Нет EVAL_API_KEY — eval с реальной моделью пропускается");
         if (judge == null) {
             appModel = DemoModels.appModel();
             judge = Judge.from(DemoModels.judgeModel());

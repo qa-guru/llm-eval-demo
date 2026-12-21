@@ -23,7 +23,7 @@ class CapitalJudgeTest {
     @BeforeEach
     void setUp() {
         Assumptions.assumeTrue(DemoModels.available(),
-                "Нет ни GEMINI_API_KEY, ни OPENAI_API_KEY — тесты с реальной моделью пропускаются");
+                "Нет EVAL_API_KEY — тесты с реальной моделью пропускаются");
         if (judge == null) {
             appModel = DemoModels.appModel();
             judge = Judge.from(DemoModels.judgeModel());

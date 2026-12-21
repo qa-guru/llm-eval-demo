@@ -20,8 +20,7 @@
 ```bash
 EVAL_PROVIDER=gemini        # gemini | openai | anthropic, дефолт gemini (бесплатный
                             # ключ: https://ai.google.dev/gemini-api/docs/api-key)
-EVAL_API_KEY=...            # или стандартная переменная провайдера: GEMINI_API_KEY /
-                            # OPENAI_API_KEY / ANTHROPIC_API_KEY
+EVAL_API_KEY=...            # ключ к API провайдера — единственная ключевая переменная
 EVAL_APP_MODEL=...          # перекрытие запиненных дефолтов — eval и существует,
 EVAL_JUDGE_MODEL=...        # чтобы сравнивать версии моделей без правок кода
 ```
@@ -62,7 +61,7 @@ push (моки, зелёная без секретов); `eval.yml` — live eva
 - `src/test/java/demo/CapitalAssistantMockTest.java` — `MockChatModel`: тесты кода вокруг модели — промпт, тулы, ошибки. Без ключа и сети
 - `src/test/java/demo/CapitalJudgeTest.java` — `judge.assertThat`: ответы реальной модели против критериев
 - `src/test/java/demo/CapitalEvalTest.java` — `judge.evaluate()`: pass rate по датасету + порог с запасом
-- `src/test/java/demo/DemoModels.java` — выбор провайдера по ключу в окружении
+- `src/test/java/demo/DemoModels.java` — провайдер-нейтральная конфигурация: провайдер — строка-параметр, дефолты моделей с перекрытием через env
 
 ## Ограничения
 
