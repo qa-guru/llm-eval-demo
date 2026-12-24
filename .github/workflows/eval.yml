@@ -26,3 +26,7 @@ jobs:
         env:
           EVAL_PROVIDER: gemini
           EVAL_API_KEY: ${{ secrets.EVAL_API_KEY }}
+          # smoke, не измерение: полный x10 — это ~100 вызовов, дневная квота
+          # free-ключа их не вмещает. Глубокий прогон — локально на groq или
+          # платном ключе, см. README («Ограничения»)
+          EVAL_REPEATS: 3

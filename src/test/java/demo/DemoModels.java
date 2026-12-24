@@ -86,6 +86,12 @@ final class DemoModels {
                     // override на них через EVAL_*_MODEL не должен гарантированно
                     // падать по таймауту. На быстрых моделях потолок ничего не стоит
                     .timeout(Duration.ofMinutes(3))
+                    // gemini 3.x — thinking-модели: при вызове тулов API требует
+                    // вернуть thought_signature в следующем запросе, иначе 400.
+                    // Нужны оба флага: returnThinking захватывает сигнатуру из ответа,
+                    // sendThinking возвращает её — дефолт клиента ломает тулы на gemini
+                    .returnThinking(true)
+                    .sendThinking(true)
                     .build();
             case "openai" -> {
                 var builder = OpenAiChatModel.builder().apiKey(key).modelName(model)

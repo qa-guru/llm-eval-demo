@@ -5,9 +5,7 @@ import static dev.langchain4j.test.service.AiServiceCapture.capture;
 import static dev.langchain4j.test.service.AiServiceCapture.captureExpectingFailure;
 
 import dev.langchain4j.agent.tool.Tool;
-import dev.langchain4j.exception.ToolErrorVisibleToLlm;
 import dev.langchain4j.service.AiServices;
-import dev.langchain4j.service.SystemMessage;
 import dev.langchain4j.service.tool.ToolArgumentsErrorHandler;
 import dev.langchain4j.service.tool.ToolExecutionErrorHandler;
 import dev.langchain4j.test.mock.MockChatModel;
@@ -21,39 +19,12 @@ import java.util.Map;
 // Никаких @EnabledIfEnvironmentVariable здесь не нужно.
 class CapitalAssistantMockTest {
 
-    // ===== SYSTEM UNDER TEST: AI-сервис с системным промптом и тулом =====
-    interface CapitalAssistant {
-
-        @SystemMessage("Ты — географический справочник. Отвечай кратко и по-русски.")
-        String chat(String userMessage);
-    }
-
-    static class CapitalTools {
-
-        private final Map<String, String> capitals = Map.of(
-                "Франция", "Париж",
-                "Япония", "Токио",
-                "Бразилия", "Бразилиа");
-
-        @Tool("Возвращает столицу указанной страны")
-        String lookupCapital(String country) {
-            // capitals.get(null) бросил бы NPE раньше проверки — Map.of не терпит null-ключей
-            String capital = country == null ? null : capitals.get(country);
-            if (capital == null) {
-                throw ToolErrorVisibleToLlm.from("Не знаю столицу страны: " + country);
-            }
-            return capital;
-        }
-    }
-
     @Test
     void answersWithScriptedResponse() {
         // arrange: мок отвечает тем, что прописал тест, — не настоящей моделью
         MockChatModel model = MockChatModel.thatResponds("Столица Франции — Париж.");
 
-        CapitalAssistant assistant = AiServices.builder(CapitalAssistant.class)
-                .chatModel(model)
-                .build();
+        CapitalAssistant assistant = CapitalAssistant.create(model);
 
         // act
         String answer = assistant.chat("Столица Франции?");
@@ -74,12 +45,7 @@ class CapitalAssistantMockTest {
                 .thatCallsTool("lookupCapital", Map.of("country", "Франция"))
                 .thenResponds("Столица Франции — Париж.");
 
-        CapitalAssistant assistant = AiServices.builder(CapitalAssistant.class)
-                .chatModel(model)
-                .tools(new CapitalTools())
-                .toolArgumentsErrorHandler(ToolArgumentsErrorHandler.sendExceptionMessageToLlm())
-                .toolExecutionErrorHandler(ToolExecutionErrorHandler.failInvocationUnlessVisibleToLlm())
-                .build();
+        CapitalAssistant assistant = CapitalAssistant.create(model);
 
         // act: capture записывает всё, что сервис делал по пути
         AiServiceCapture capture = capture(() -> assistant.chat("Столица Франции?"));
@@ -107,6 +73,8 @@ class CapitalAssistantMockTest {
                 .thatCallsTool("broken", Map.of("input", "x"))
                 .thenResponds("этого ответа быть не должно");
 
+        // особый стенд: не штатный ассистент, а версия с битым тулом —
+        // штатный wiring здесь не подходит, он и есть объект проверки
         CapitalAssistant assistant = AiServices.builder(CapitalAssistant.class)
                 .chatModel(model)
                 .tools(new BrokenTools())
@@ -131,16 +99,7 @@ class CapitalAssistantMockTest {
                 .thatCallsTool("lookupCapital", Map.of("country", "Атлантида"))
                 .thenResponds("К сожалению, я не знаю такую страну.");
 
-        CapitalAssistant assistant = AiServices.builder(CapitalAssistant.class)
-                .chatModel(model)
-                .tools(new CapitalTools())
-                // обработчик ошибок — всегда явно: дефолт отправляет модели сообщение
-                // ЛЮБОГО исключения, включая внутренние детали приложения.
-                // С явным handler'ом модели достаётся только то, что написано для неё
-                // (ToolErrorVisibleToLlm), остальное роняет вызов — и заметно в тестах.
-                .toolArgumentsErrorHandler(ToolArgumentsErrorHandler.sendExceptionMessageToLlm())
-                .toolExecutionErrorHandler(ToolExecutionErrorHandler.failInvocationUnlessVisibleToLlm())
-                .build();
+        CapitalAssistant assistant = CapitalAssistant.create(model);
 
         AiServiceCapture capture = capture(() -> assistant.chat("Столица Атлантиды?"));
 

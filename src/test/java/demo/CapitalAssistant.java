@@ -1,0 +1,54 @@
+package demo;
+
+import dev.langchain4j.agent.tool.Tool;
+import dev.langchain4j.exception.ToolErrorVisibleToLlm;
+import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.service.AiServices;
+import dev.langchain4j.service.SystemMessage;
+import dev.langchain4j.service.tool.ToolArgumentsErrorHandler;
+import dev.langchain4j.service.tool.ToolExecutionErrorHandler;
+
+import java.util.Map;
+
+// Приложение, которое мы тестируем: AI-сервис с системным промптом и тулом.
+// Один wiring на всех — и моки, и live eval ходят через один и тот же ассистент:
+// иначе eval проверяет голую модель, а не приложение, и смена промпта не влияет
+// на результат (то есть eval не видит главного — регрессий нашего кода).
+interface CapitalAssistant {
+
+    @SystemMessage("Ты — географический справочник. Отвечай кратко и по-русски.")
+    String chat(String userMessage);
+
+    class CapitalTools {
+
+        private final Map<String, String> capitals = Map.of(
+                "Франция", "Париж",
+                "Япония", "Токио",
+                "Бразилия", "Бразилиа");
+
+        @Tool("Возвращает столицу указанной страны")
+        String lookupCapital(String country) {
+            // capitals.get(null) бросил бы NPE раньше проверки — Map.of не терпит null-ключей
+            String capital = country == null ? null : capitals.get(country);
+            if (capital == null) {
+                throw ToolErrorVisibleToLlm.from("Не знаю столицу страны: " + country);
+            }
+            return capital;
+        }
+    }
+
+    // Единственная точка сборки ассистента: и в моках, и в live-тестах
+    // конфигурация обязана быть одинаковой, иначе тесты расходятся с реальностью
+    static CapitalAssistant create(ChatModel model) {
+        return AiServices.builder(CapitalAssistant.class)
+                .chatModel(model)
+                .tools(new CapitalTools())
+                // обработчик ошибок — всегда явно: дефолт отправляет модели сообщение
+                // ЛЮБОГО исключения, включая внутренние детали приложения.
+                // С явным handler'ом модели достаётся только то, что написано для неё
+                // (ToolErrorVisibleToLlm), остальное роняет вызов — и заметно в тестах.
+                .toolArgumentsErrorHandler(ToolArgumentsErrorHandler.sendExceptionMessageToLlm())
+                .toolExecutionErrorHandler(ToolExecutionErrorHandler.failInvocationUnlessVisibleToLlm())
+                .build();
+    }
+}
