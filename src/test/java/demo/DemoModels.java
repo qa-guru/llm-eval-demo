@@ -64,12 +64,10 @@ final class DemoModels {
         return value == null || value.isBlank() ? pinnedDefault : value;
     }
 
-    // Модель приложения — быстрая и дешёвая.
     static ChatModel appModel() {
         return build("APP");
     }
 
-    // Судья — сильнее, но не флагман (см. JUDGE_DEFAULTS).
     static ChatModel judgeModel() {
         return build("JUDGE");
     }

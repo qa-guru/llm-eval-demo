@@ -30,11 +30,11 @@ class CapitalEvalTest {
     // Запас нужен против случайного шума, но системная поломка обязана ронять тест
     static final double REQUIRED_PASS_RATE = 0.7;
 
-    // Статистика стоит вызовов, а бесплатные провайдеры ограничивают их темп:
-    // groq — 10 запросов в минуту на модель, у gemini free малый дневной лимит.
-    // Без пауз тест требует 20-30 RPM и умирает по 429 раньше, чем доходит
-    // до ответов модели. Бюджет квоты — входной параметр дизайна eval,
-    // а не досадная мелочь: на платном тира можно крутить быстрее (EVAL_PACE_MS=0)
+    // Итерация — 2 вызова приложения (раундтрип тула) + 1 вызов судьи,
+    // а free tier ограничивает темп: у groq ~10 запросов в минуту на модель,
+    // у gemini free мал дневной лимит. Без пауз тест умирает по 429 раньше,
+    // чем доходит до ответов. Бюджет квоты — входной параметр дизайна eval:
+    // на платном тира можно быстрее (EVAL_PACE_MS=0)
     static final long PACE_MS = Long.parseLong(System.getenv().getOrDefault("EVAL_PACE_MS", "15000"));
 
     static CapitalAssistant assistant;
@@ -47,9 +47,8 @@ class CapitalEvalTest {
         Assumptions.assumeTrue(DemoModels.available(),
                 "Нет EVAL_API_KEY — eval с реальной моделью пропускается");
         if (judge == null) {
-            // через АССИСТЕНТА, не голую модель: системный промпт и тулы — часть
-            // приложения, и eval обязан измерять приложение целиком, иначе правка
-            // промпта не меняет результата — то есть eval слеп к главному виду регрессий
+            // через ассистента — eval измеряет то, что видит пользователь:
+            // ответы приложения с его промптом и тулами, а не голой модели
             assistant = CapitalAssistant.create(DemoModels.appModel());
             judge = Judge.from(DemoModels.judgeModel());
         }
@@ -88,9 +87,7 @@ class CapitalEvalTest {
                             test.question(), attempt, abbreviate(answer), verdict.explanation());
                 }
 
-                // разносим итерации по минутным окнам квоты: итерация = 2 вызова
-                // приложения (тул-раундтрип) + 1 вызов судьи, а на free tier
-                // бюджет — считанные запросы в минуту на модель
+                // зачем пауза — см. PACE_MS; после последней итерации ждать нечего
                 long elapsed = System.currentTimeMillis() - iterationStart;
                 if (elapsed < PACE_MS && attempt < REPEATS_PER_CASE) {
                     try {

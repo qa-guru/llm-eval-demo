@@ -40,8 +40,8 @@ class CapitalJudgeTest {
     @ParameterizedTest
     @MethodSource("goldenDataset")
     void answersCorrectCapital(GoldenCase test) {
-        // через ассистента — с промптом и тулами, а не голую модель:
-        // eval измеряет приложение, иначе смена промпта не меняет результата
+        // через ассистента — отвечает приложение с промптом и тулами,
+        // как его видит пользователь, а не голая модель
         String answer = assistant.chat(test.question());
 
         judge.assertThat(answer)
