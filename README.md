@@ -63,7 +63,7 @@ push (моки, зелёная без секретов); `eval.yml` — live eva
 - `src/main/resources/golden-dataset.txt` — golden dataset: вопрос|эталон, комментарии `#`
 - `src/main/java/demo/GoldenCase.java` — загрузка датасета из файла, чистый JDK
 - `src/main/java/demo/SimpleEval.java` — eval без зависимостей: цикл по golden dataset, сравнение строк, accuracy
-- `src/test/java/demo/CapitalAssistant.java` — приложение, которое тестируем: AI-сервис с системным промптом и тулом; один wiring на моки и live
+- `src/main/java/demo/CapitalAssistant.java` — приложение, которое тестируем: AI-сервис с системным промптом и тулом. В main, как в реальном проекте: приложение в main, eval'ы в test
 - `src/test/java/demo/CapitalAssistantMockTest.java` — `MockChatModel`: тесты кода вокруг модели — промпт, тулы, ошибки. Без ключа и сети
 - `src/test/java/demo/CapitalJudgeTest.java` — `judge.assertThat`: ответы приложения против критериев + проверка, что судья ловит заведомо неверный ответ
 - `src/test/java/demo/CapitalEvalTest.java` — `judge.evaluate()`: pass rate по датасету, 10 повторов каждого вопроса, порог в процентах

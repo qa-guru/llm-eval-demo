@@ -22,8 +22,11 @@ repositories {
 }
 
 dependencies {
-    testImplementation platform("dev.langchain4j:langchain4j-bom:${langchain4jVersion}")
-    testImplementation 'dev.langchain4j:langchain4j'
+    // ядро — implementation: приложение (CapitalAssistant) живёт в main,
+    // как в реальном проекте. Провайдеры — test: выбор модели это инфраструктура
+    // eval'ов (DemoModels), приложение само провайдер-нейтрально
+    implementation platform("dev.langchain4j:langchain4j-bom:${langchain4jVersion}")
+    implementation 'dev.langchain4j:langchain4j'
     testImplementation 'dev.langchain4j:langchain4j-open-ai'
     testImplementation 'dev.langchain4j:langchain4j-anthropic'
     testImplementation 'dev.langchain4j:langchain4j-google-ai-gemini'

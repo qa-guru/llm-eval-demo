@@ -9,9 +9,6 @@ on:
   push:
     paths:
       - 'src/main/**'
-      # CapitalAssistant.java — это и есть приложение: промпт и тулы.
-      # Именно его изменение обязано запускать eval — остальные тесты нет
-      - 'src/test/java/demo/CapitalAssistant.java'
       - 'src/test/java/demo/DemoModels.java'
       - '.github/workflows/eval.yml'
 
