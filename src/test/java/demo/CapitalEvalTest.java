@@ -6,6 +6,9 @@ import dev.langchain4j.test.judge.JudgeCriterion;
 import dev.langchain4j.test.judge.JudgeRequest;
 import dev.langchain4j.test.judge.JudgeResponse;
 import dev.langchain4j.test.judge.JudgeVerdict;
+
+import java.util.ArrayList;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -65,26 +68,40 @@ class CapitalEvalTest {
                 long iterationStart = System.currentTimeMillis();
                 String answer = assistant.chat(test.question());
 
+                // ключ кейса — чеклист критериев, а не одиночная строка:
+                // «что обязано быть» всегда, «чего быть не должно» — если задано в датасете
+                List<JudgeCriterion> criteria = new ArrayList<>();
+                criteria.add(JudgeCriterion.from("называет столицей " + test.expectedCapital()));
+                if (test.extraCriterion() != null) {
+                    criteria.add(JudgeCriterion.from(test.extraCriterion()));
+                }
+
                 // evaluate() — тот же судья, но вердикт возвращается значением, а не падением теста
                 JudgeResponse response = judge.evaluate(JudgeRequest.builder()
                         .text(answer)
                         .context(JudgeContext.from(test.question()))
-                        .criteria(JudgeCriterion.from("называет столицей " + test.expectedCapital()))
+                        .criteria(criteria)
                         .build());
 
-                JudgeVerdict verdict = response.verdicts().get(0);
-                if (verdict.isSatisfied()) {
+                // попытка засчитана, только если судья подтвердил КАЖДЫЙ критерий ключа
+                boolean satisfied = response.verdicts().stream().allMatch(JudgeVerdict::isSatisfied);
+                if (satisfied) {
                     casePassed++;
                 }
                 total++;
-                // провалы печатаем с объяснением судьи — это и есть материал разбора;
+                // провалы печатаем с объяснением судьи — это и есть материал разбора
+                // (и его пруф: объяснение — не украшение, а доказательство вердикта);
                 // успешные — компактно, иначе стена текста
-                if (verdict.isSatisfied()) {
+                if (satisfied) {
                     System.out.printf("  %-22s #%d ответ: %-40s PASS%n",
                             test.question(), attempt, abbreviate(answer));
                 } else {
+                    String why = response.verdicts().stream()
+                            .filter(v -> !v.isSatisfied())
+                            .map(JudgeVerdict::explanation)
+                            .collect(Collectors.joining(" / "));
                     System.out.printf("  %-22s #%d ответ: %-40s FAIL — %s%n",
-                            test.question(), attempt, abbreviate(answer), verdict.explanation());
+                            test.question(), attempt, abbreviate(answer), why);
                 }
 
                 // зачем пауза — см. PACE_MS; после последней итерации ждать нечего

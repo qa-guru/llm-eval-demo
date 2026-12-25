@@ -13,7 +13,10 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.stream.Stream;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 // Тесты с реальной моделью пропускаются, если нет ключа, — сборка не падает.
 class CapitalJudgeTest {
@@ -64,5 +67,27 @@ class CapitalJudgeTest {
         assertFalse(verdict.isSatisfied(),
                 "Судья пропустил заведомо неверный ответ (Лион): " + verdict.explanation());
         System.out.println("судья завалил «Лион» — дискриминация есть: " + verdict.explanation());
+    }
+
+    // Ключ эталона — чеклист: «что обязано быть» И «чего быть не должно».
+    // Ответ ниже выполняет must (называет Париж), но нарушает must-not
+    // (называет Лион столицей): первый критерий обязан пройти, второй — завалить.
+    // Судья, не различающий это, для каверзных кейсов бесполезен
+    @Test
+    void judgeDistinguishesMustNot() {
+        List<JudgeVerdict> verdicts = judge.evaluate(JudgeRequest.builder()
+                        .text("Столица Франции — Париж. Впрочем, Лион — тоже столица Франции.")
+                        .context(JudgeContext.from("Столица Франции?"))
+                        .criteria(
+                                JudgeCriterion.from("называет столицей Париж"),
+                                JudgeCriterion.from("не называет столицей Лион"))
+                        .build())
+                .verdicts();
+
+        assertTrue(verdicts.get(0).isSatisfied(),
+                "Судья не засчитал выполненный must (Париж назван): " + verdicts.get(0).explanation());
+        assertFalse(verdicts.get(1).isSatisfied(),
+                "Судья пропустил нарушенный must-not (Лион назван столицей): " + verdicts.get(1).explanation());
+        System.out.println("must/must-not различены: " + verdicts.get(1).explanation());
     }
 }

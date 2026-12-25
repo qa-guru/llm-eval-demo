@@ -60,12 +60,12 @@ push (моки, зелёная без секретов); `eval.yml` — live eva
 
 ## Файлы
 
-- `src/main/resources/golden-dataset.txt` — golden dataset: вопрос|эталон, комментарии `#`
+- `src/main/resources/golden-dataset.txt` — golden dataset: вопрос|эталон, плюс необязательная третья колонка — must-not критерий («чего в ответе быть не должно»), комментарии `#`
 - `src/main/java/demo/GoldenCase.java` — загрузка датасета из файла, чистый JDK
 - `src/main/java/demo/SimpleEval.java` — eval без зависимостей: цикл по golden dataset, сравнение строк, accuracy
 - `src/main/java/demo/CapitalAssistant.java` — приложение, которое тестируем: AI-сервис с системным промптом и тулом. В main, как в реальном проекте: приложение в main, eval'ы в test
 - `src/test/java/demo/CapitalAssistantMockTest.java` — `MockChatModel`: тесты кода вокруг модели — промпт, тулы, ошибки. Без ключа и сети
-- `src/test/java/demo/CapitalJudgeTest.java` — `judge.assertThat`: ответы приложения против критериев + проверка, что судья ловит заведомо неверный ответ
+- `src/test/java/demo/CapitalJudgeTest.java` — `judge.assertThat`: ответы приложения против критериев + дискриминация судьи: ловит заведомо неверный ответ и различает must/must-not
 - `src/test/java/demo/CapitalEvalTest.java` — `judge.evaluate()`: pass rate по датасету, 10 повторов каждого вопроса, порог в процентах
 - `src/test/java/demo/DemoModels.java` — провайдер-нейтральная конфигурация: провайдер — строка-параметр, дефолты моделей с перекрытием через env
 

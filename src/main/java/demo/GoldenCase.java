@@ -10,7 +10,12 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 // Golden dataset живёт вне кода — golden-dataset.txt в resources.
 // Данные меняются без перекомпиляции логики: тот же принцип, что YAML у Promptfoo,
 // только на чистом JDK, без единой зависимости.
-public record GoldenCase(String question, String expectedCapital) {
+//
+// Запись эталона — не «идеальный ответ», а ключ: что в ответе обязано быть
+// (question + expectedCapital) и, опционально, чего быть не должно
+// (extraCriterion, обычно must-not вроде «не называет Стамбул столицей»).
+// null у extraCriterion — дополнительных требований нет.
+public record GoldenCase(String question, String expectedCapital, String extraCriterion) {
 
     public static List<GoldenCase> load() {
         InputStream resource = GoldenCase.class.getResourceAsStream("/golden-dataset.txt");
@@ -26,10 +31,12 @@ public record GoldenCase(String question, String expectedCapital) {
 
     private static GoldenCase parse(String line) {
         String[] parts = line.split("\\|", -1);
-        if (parts.length != 2 || parts[0].isBlank() || parts[1].isBlank()) {
+        if (parts.length < 2 || parts.length > 3 || parts[0].isBlank() || parts[1].isBlank()) {
             throw new IllegalStateException(
-                    "кривая строка датасета, нужен формат «вопрос|столица»: " + line);
+                    "кривая строка датасета, нужен формат «вопрос|столица» " +
+                    "(+ необязательная третья колонка с дополнительным критерием): " + line);
         }
-        return new GoldenCase(parts[0].trim(), parts[1].trim());
+        String extra = parts.length == 3 && !parts[2].isBlank() ? parts[2].trim() : null;
+        return new GoldenCase(parts[0].trim(), parts[1].trim(), extra);
     }
 }
